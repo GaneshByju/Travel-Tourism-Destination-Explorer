@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, MapPin, Compass } from 'lucide-react';
 import packagesData from '../data/packages.json';
 import PackageCard from '../components/PackageCard';
@@ -6,9 +7,20 @@ import PackageCard from '../components/PackageCard';
 const CATEGORIES = ['All', 'Hill Station', 'Beach', 'Heritage', 'Adventure'];
 
 export default function Home() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
   const [sortBy, setSortBy] = useState('featured');
+
+  const rawCategory = searchParams.get('category');
+  const selectedCategory = CATEGORIES.includes(rawCategory) ? rawCategory : 'All';
+
+  const setSelectedCategory = (cat) => {
+    if (cat === 'All') {
+      setSearchParams({});
+    } else {
+      setSearchParams({ category: cat });
+    }
+  };
 
   // Filter & Sort Logic
   const filteredPackages = useMemo(() => {
@@ -87,7 +99,7 @@ export default function Home() {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-transparent py-2.5 text-xs sm:text-sm font-semibold text-stone-700 focus:outline-none cursor-pointer pr-3"
+                  className="w-full md:w-auto bg-transparent py-2.5 text-xs sm:text-sm font-semibold text-stone-700 focus:outline-none cursor-pointer pr-3"
                 >
                   <option value="featured">Featured Order</option>
                   <option value="price-low">Price: Low to High</option>
@@ -106,7 +118,7 @@ export default function Home() {
                     <button
                       key={cat}
                       onClick={() => setSelectedCategory(cat)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 active:scale-95 cursor-pointer ${
                         active
                           ? 'bg-sage-800 text-white shadow-sm'
                           : 'bg-transparent text-stone-600 hover:text-stone-900 hover:bg-stone-100'
@@ -156,7 +168,10 @@ export default function Home() {
 
         {/* Responsive Grid */}
         {filteredPackages.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+          <div
+            key={`${selectedCategory}-${sortBy}`}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 animate-panelSwap"
+          >
             {filteredPackages.map((pkg) => (
               <PackageCard key={pkg.id} pkg={pkg} />
             ))}
