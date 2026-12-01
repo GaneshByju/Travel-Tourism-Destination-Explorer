@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Star, MapPin, Clock, CheckCircle2, XCircle, 
@@ -25,6 +25,20 @@ export default function PackageDetail() {
   const galleryImages = rawGalleryImages.map(getAssetUrl);
   const [selectedImgIdx, setSelectedImgIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  useEffect(() => {
+    setSelectedImgIdx(0);
+    setLightboxOpen(false);
+  }, [id]);
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setLightboxOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxOpen]);
 
   if (!pkg) {
     return (
@@ -53,7 +67,7 @@ export default function PackageDetail() {
       <div className="bg-white border-b border-slate-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -110,9 +124,10 @@ export default function PackageDetail() {
             className="relative rounded-3xl overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[500px] bg-slate-900 group cursor-pointer shadow-md"
           >
             <img
+              key={selectedImgIdx}
               src={galleryImages[selectedImgIdx]}
               alt={pkg.title}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-102"
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-102 animate-panelSwap"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent pointer-events-none" />
             
@@ -305,24 +320,27 @@ export default function PackageDetail() {
 
       {/* Lightbox Modal */}
       {lightboxOpen && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
           <button
             onClick={() => setLightboxOpen(false)}
-            className="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+            className="absolute top-4 right-4 z-10 p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+            aria-label="Close gallery"
           >
             <X className="w-6 h-6" />
           </button>
 
           <button
             onClick={() => setSelectedImgIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)}
-            className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+            className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-10 p-2.5 sm:p-3 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+            aria-label="Previous photo"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
 
           <button
             onClick={() => setSelectedImgIdx((prev) => (prev + 1) % galleryImages.length)}
-            className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+            className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-10 p-2.5 sm:p-3 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+            aria-label="Next photo"
           >
             <ChevronRight className="w-6 h-6" />
           </button>
