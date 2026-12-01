@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 
 const SavedContext = createContext();
 
@@ -6,7 +6,8 @@ export const SavedProvider = ({ children }) => {
   const [savedIds, setSavedIds] = useState(() => {
     try {
       const stored = localStorage.getItem('saved_trips_ids');
-      return stored ? JSON.parse(stored) : [];
+      const parsed = stored ? JSON.parse(stored) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch (e) {
       console.error('Failed to parse saved trips from localStorage', e);
       return [];
@@ -14,6 +15,7 @@ export const SavedProvider = ({ children }) => {
   });
 
   const [toastMessage, setToastMessage] = useState(null);
+  const toastTimerRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -24,9 +26,13 @@ export const SavedProvider = ({ children }) => {
   }, [savedIds]);
 
   const showToast = (msg) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
     setToastMessage(msg);
-    setTimeout(() => {
+    toastTimerRef.current = setTimeout(() => {
       setToastMessage(null);
+      toastTimerRef.current = null;
     }, 2800);
   };
 
