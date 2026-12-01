@@ -22,9 +22,9 @@ export default function Footer() {
 
   return (
     <footer className="w-full bg-[#f5f0eb] text-stone-700 border-t border-[#e8ded4] transition-colors">
-      <div className="w-full px-3 sm:px-5 py-3.5">
-        {/* Top Compact Bar: Brand (left) • Circuits (center) • Explorer Links (right) */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#e2d7cc]">
+      <div className="w-full px-3 sm:px-5 py-2.5 sm:py-3.5">
+        {/* Top Compact Bar: Brand (left) • Circuits (desktop only) • Explorer Links (right) */}
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 pb-2 sm:pb-3 border-b border-[#e2d7cc]">
           {/* Brand Logo -> Landing Page Top */}
           <Link to="/" onClick={scrollToTop} className="inline-flex items-center gap-2 group shrink-0">
             <div className="w-7 h-7 rounded-lg bg-stone-900 text-[#fbf9f6] flex items-center justify-center font-black text-xs tracking-tighter shrink-0 group-hover:bg-sage-900 transition-colors">
@@ -40,8 +40,8 @@ export default function Footer() {
             </div>
           </Link>
 
-          {/* Compact Inline Circuits */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Compact Inline Circuits (Desktop / Tablet only) */}
+          <div className="hidden md:flex flex-wrap items-center gap-1.5">
             {FEATURED_CIRCUITS.map((circuit) => (
               <Link
                 key={circuit.label}
@@ -54,9 +54,9 @@ export default function Footer() {
           </div>
 
           {/* Inline Quick Links */}
-          <div className="flex flex-wrap items-center gap-4 text-xs shrink-0">
+          <div className="flex items-center gap-3 sm:gap-4 text-xs shrink-0">
             <Link to="/" onClick={scrollToTop} className="text-stone-700 hover:text-stone-900 font-medium transition-colors inline-flex items-center gap-0.5 group">
-              <span>Curated Packages</span>
+              <span>Packages</span>
               <ArrowUpRight className="w-3 h-3 text-stone-400 group-hover:text-stone-800 transition-colors" />
             </Link>
             <Link to="/saved" className="text-stone-700 hover:text-stone-900 font-medium transition-colors inline-flex items-center gap-0.5 group">
@@ -73,9 +73,9 @@ export default function Footer() {
         </div>
 
         {/* Bottom Copyright Row */}
-        <div className="pt-2.5 flex flex-col sm:flex-row items-center justify-between text-[11px] text-stone-500 gap-1 text-center sm:text-left">
+        <div className="pt-2 sm:pt-2.5 flex flex-col sm:flex-row items-center justify-between text-[11px] text-stone-500 gap-1 text-center sm:text-left">
           <p>© {new Date().getFullYear()} ROAM & CO. Travel. All rights reserved.</p>
-          <p>Handcrafted itineraries across South India</p>
+          <p className="hidden sm:block">Handcrafted itineraries across South India</p>
         </div>
       </div>
     </footer>
