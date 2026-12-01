@@ -142,7 +142,7 @@ export default function Home() {
       {/* Destination Grid Section */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         {/* Results title */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
           <div>
             <h2 className="text-xl font-bold text-stone-900 tracking-tight">
               {selectedCategory === 'All' ? 'All Handcrafted Packages' : `${selectedCategory} Escapes`}

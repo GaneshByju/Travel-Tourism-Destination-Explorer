@@ -556,57 +556,57 @@ export default function Booking() {
               <div>
                 <h3 className="text-[11px] font-bold text-stone-400 uppercase tracking-wider mb-2.5">Fare Summary</h3>
                 <div className="border border-[#ece5dd] rounded-2xl p-4 space-y-2 text-xs">
-                  <div className="flex justify-between text-stone-600">
-                    <span>Base Fare (Rs. {confirmedBooking.pricePerPerson.toLocaleString('en-IN')} x {confirmedBooking.travelers} persons)</span>
-                    <span className="font-medium text-stone-800">Rs. {confirmedBooking.subtotal.toLocaleString('en-IN')}</span>
+                  <div className="flex justify-between gap-3 text-stone-600">
+                    <span>Base Fare (Rs. {confirmedBooking.pricePerPerson.toLocaleString('en-IN')} x {confirmedBooking.travelers} {confirmedBooking.travelers === 1 ? 'traveler' : 'travelers'})</span>
+                    <span className="font-medium text-stone-800 shrink-0">Rs. {confirmedBooking.subtotal.toLocaleString('en-IN')}</span>
                   </div>
-                  <div className="flex justify-between text-stone-600">
+                  <div className="flex justify-between gap-3 text-stone-600">
                     <span className="flex items-center gap-1">
                       <span>GST (5%)</span>
                       <span className="text-[9px] bg-stone-100 px-1 py-0.2 rounded font-semibold text-stone-600">Taxes</span>
                     </span>
-                    <span className="font-medium text-stone-800">Rs. {confirmedBooking.gst.toLocaleString('en-IN')}</span>
+                    <span className="font-medium text-stone-800 shrink-0">Rs. {confirmedBooking.gst.toLocaleString('en-IN')}</span>
                   </div>
-                  <div className="pt-2.5 border-t border-stone-200 flex justify-between items-baseline text-sm font-extrabold text-stone-900">
+                  <div className="pt-2.5 border-t border-stone-200 flex justify-between items-baseline gap-3 text-sm font-extrabold text-stone-900">
                     <span>Total Amount</span>
-                    <span className="text-xl text-stone-900">Rs. {confirmedBooking.grandTotal.toLocaleString('en-IN')}</span>
+                    <span className="text-xl text-stone-900 shrink-0">Rs. {confirmedBooking.grandTotal.toLocaleString('en-IN')}</span>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Actions (Hidden in Print) */}
-            <div className="no-print p-5 bg-[#faf8f5] border-t border-[#ece5dd] flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="no-print p-4 sm:p-5 bg-[#faf8f5] border-t border-[#ece5dd] flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <button
                   onClick={() => generateAndDownloadPDF(confirmedBooking)}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-800 text-xs font-semibold hover:bg-stone-50 transition cursor-pointer"
+                  className="flex-1 sm:flex-none min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-800 text-xs font-semibold hover:bg-stone-50 transition cursor-pointer whitespace-nowrap"
                 >
-                  <Download className="w-3.5 h-3.5 text-stone-700" />
+                  <Download className="w-3.5 h-3.5 text-stone-700 shrink-0" />
                   <span>Download PDF Again</span>
                 </button>
 
                 <button
                   onClick={() => window.print()}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-800 text-xs font-semibold hover:bg-stone-50 transition cursor-pointer"
+                  className="flex-1 sm:flex-none min-w-[120px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-800 text-xs font-semibold hover:bg-stone-50 transition cursor-pointer whitespace-nowrap"
                 >
-                  <Printer className="w-3.5 h-3.5" />
+                  <Printer className="w-3.5 h-3.5 shrink-0" />
                   <span>Print Receipt</span>
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <Link
                   to={`/package/${pkg.id}`}
-                  className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-[#d7c7b8] bg-white text-stone-700 text-xs font-semibold hover:bg-stone-50 text-center transition"
+                  className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-[#d7c7b8] bg-white text-stone-700 text-xs font-semibold hover:bg-stone-50 text-center transition whitespace-nowrap"
                 >
                   Package Info
                 </Link>
                 <Link
                   to="/"
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition shadow-sm"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition shadow-sm whitespace-nowrap"
                 >
-                  <HomeIcon className="w-3.5 h-3.5" />
+                  <HomeIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>Back Home</span>
                 </Link>
               </div>
@@ -686,7 +686,7 @@ export default function Booking() {
                           setTouched((prev) => ({ ...prev, travelDate: true }));
                           setErrors((prev) => ({ ...prev, travelDate: validateField('travelDate', e.target.value) }));
                         }}
-                        className={`w-full pl-10 pr-3 py-2.5 bg-stone-50/60 border rounded-xl text-xs font-medium text-stone-800 focus:outline-none focus:bg-white transition ${
+                        className={`w-full pl-10 pr-3 py-2.5 bg-stone-50/60 border rounded-xl text-sm sm:text-xs font-medium text-stone-800 focus:outline-none focus:bg-white transition ${
                           touched.travelDate && errors.travelDate
                             ? 'border-rose-400 ring-2 ring-rose-100'
                             : 'border-stone-200 focus:border-stone-900'
@@ -793,7 +793,7 @@ export default function Booking() {
                           setErrors((prev) => ({ ...prev, leadGuestName: validateField('leadGuestName', e.target.value) }));
                         }
                       }}
-                      className={`w-full px-3.5 py-2.5 bg-stone-50/60 border rounded-xl text-xs text-stone-800 focus:outline-none focus:bg-white transition ${
+                      className={`w-full px-3.5 py-2.5 bg-stone-50/60 border rounded-xl text-sm sm:text-xs text-stone-800 focus:outline-none focus:bg-white transition ${
                         touched.leadGuestName && errors.leadGuestName
                           ? 'border-rose-400 ring-2 ring-rose-100'
                           : 'border-stone-200 focus:border-stone-900'
@@ -827,7 +827,7 @@ export default function Booking() {
                             setErrors((prev) => ({ ...prev, email: validateField('email', e.target.value) }));
                           }
                         }}
-                        className={`w-full px-3.5 py-2.5 bg-stone-50/60 border rounded-xl text-xs text-stone-800 focus:outline-none focus:bg-white transition ${
+                        className={`w-full px-3.5 py-2.5 bg-stone-50/60 border rounded-xl text-sm sm:text-xs text-stone-800 focus:outline-none focus:bg-white transition ${
                           touched.email && errors.email
                             ? 'border-rose-400 ring-2 ring-rose-100'
                             : 'border-stone-200 focus:border-stone-900'
@@ -878,7 +878,7 @@ export default function Booking() {
                               setErrors((prev) => ({ ...prev, phone: validateField('phone', digits) }));
                             }
                           }}
-                          className="w-full px-3 py-2.5 bg-transparent text-xs text-stone-800 focus:outline-none"
+                          className="w-full px-3 py-2.5 bg-transparent text-sm sm:text-xs text-stone-800 focus:outline-none"
                         />
                       </div>
                       {touched.phone && errors.phone && (
@@ -911,7 +911,7 @@ export default function Booking() {
                           setErrors((prev) => ({ ...prev, specialRequests: validateField('specialRequests', e.target.value) }));
                         }
                       }}
-                      className={`w-full px-3.5 py-2.5 bg-stone-50/60 border rounded-xl text-xs text-stone-800 focus:outline-none focus:bg-white transition ${
+                      className={`w-full px-3.5 py-2.5 bg-stone-50/60 border rounded-xl text-sm sm:text-xs text-stone-800 focus:outline-none focus:bg-white transition ${
                         touched.specialRequests && errors.specialRequests
                           ? 'border-rose-400 ring-2 ring-rose-100'
                           : 'border-stone-200 focus:border-stone-900'
@@ -931,7 +931,7 @@ export default function Booking() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full py-3.5 px-6 rounded-xl font-bold text-white bg-stone-900 hover:bg-stone-800 shadow-sm transition-all text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3.5 px-4 sm:px-6 rounded-xl font-bold text-white bg-stone-900 hover:bg-stone-800 shadow-sm transition-all text-xs sm:text-sm flex items-center justify-center gap-2 text-center cursor-pointer"
                 >
                   <Receipt className="w-4 h-4" />
                   <span>Confirm & Download PDF Receipt Voucher</span>

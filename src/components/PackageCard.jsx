@@ -72,14 +72,14 @@ export default function PackageCard({ pkg }) {
             <button
               onClick={handlePrev}
               aria-label="Previous photo"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-stone-900/60 hover:bg-stone-900 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 backdrop-blur-sm cursor-pointer"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-stone-900/65 hover:bg-stone-900 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 z-10 backdrop-blur-sm cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={handleNext}
               aria-label="Next photo"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-stone-900/60 hover:bg-stone-900 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 backdrop-blur-sm cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-stone-900/65 hover:bg-stone-900 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 z-10 backdrop-blur-sm cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -141,12 +141,12 @@ export default function PackageCard({ pkg }) {
       <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
           {/* Location & Rating */}
-          <div className="flex items-center justify-between text-xs mb-2">
-            <div className="flex items-center gap-1 text-stone-600 font-medium">
-              <MapPin className="w-3.5 h-3.5 text-sage-600" />
-              <span>{pkg.location}</span>
+          <div className="flex items-center justify-between gap-2 text-xs mb-2">
+            <div className="flex items-center gap-1 text-stone-600 font-medium min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-sage-600 shrink-0" />
+              <span className="truncate">{pkg.location}</span>
             </div>
-            <div className="flex items-center gap-1 text-stone-900 font-bold">
+            <div className="flex items-center gap-1 text-stone-900 font-bold shrink-0">
               <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
               <span>{pkg.rating.toFixed(1)}</span>
             </div>

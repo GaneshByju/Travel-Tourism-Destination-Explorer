@@ -22,82 +22,60 @@ export default function Footer() {
 
   return (
     <footer className="w-full bg-[#f5f0eb] text-stone-700 border-t border-[#e8ded4] transition-colors">
-      <div className="w-full px-4 sm:px-6 lg:px-10 py-6">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pb-5 border-b border-[#e2d7cc] items-center">
-          {/* Brand Info (4 cols) */}
-          <div className="md:col-span-4 space-y-2">
-            <Link to="/" onClick={scrollToTop} className="inline-flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-lg bg-stone-900 text-[#fbf9f6] flex items-center justify-center font-black text-xs tracking-tighter shrink-0 group-hover:bg-sage-900 transition-colors">
-                R
-              </div>
-              <div>
-                <span className="text-lg font-black text-stone-900 tracking-tight font-serif group-hover:text-sage-900 transition-colors">
-                  ROAM & CO.
-                </span>
-                <span className="text-[10px] font-bold text-sage-800 uppercase block tracking-widest">
-                  Bespoke South India Getaways
-                </span>
-              </div>
-            </Link>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Curating slow travel across tea highlands, emerald lagoons, and stone monuments.
-            </p>
-          </div>
-
-          {/* Quick Links (3 cols) */}
-          <div className="md:col-span-3 space-y-2">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-stone-900">
-              Explorer
-            </h4>
-            <ul className="flex flex-wrap md:flex-col gap-x-4 gap-y-1.5 text-xs">
-              <li>
-                <Link to="/" onClick={scrollToTop} className="text-stone-600 hover:text-stone-900 transition-colors inline-flex items-center gap-1 group">
-                  <span>Curated Packages</span>
-                  <ArrowUpRight className="w-3 h-3 text-stone-400 group-hover:text-stone-800 transition-colors" />
-                </Link>
-              </li>
-              <li>
-                <Link to="/saved" className="text-stone-600 hover:text-stone-900 transition-colors inline-flex items-center gap-1 group">
-                  <span>Saved Wishlist</span>
-                  <ArrowUpRight className="w-3 h-3 text-stone-400 group-hover:text-stone-800 transition-colors" />
-                </Link>
-              </li>
-              <li>
-                <button
-                  onClick={scrollToTop}
-                  className="text-stone-500 hover:text-stone-900 transition-colors cursor-pointer text-left"
-                >
-                  Back to Top ↑
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Featured Circuits (5 cols) */}
-          <div className="md:col-span-5 space-y-2">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-stone-900">
-              Featured Circuits
-            </h4>
-            <div className="flex flex-wrap gap-1.5">
-              {FEATURED_CIRCUITS.map((circuit) => (
-                <Link
-                  key={circuit.label}
-                  to={`/?category=${encodeURIComponent(circuit.category)}`}
-                  className="bg-white/90 hover:bg-white border border-[#e2d7cc] hover:border-stone-400 text-stone-800 text-[11px] px-2.5 py-1 rounded-lg font-medium transition-colors"
-                >
-                  {circuit.label}
-                </Link>
-              ))}
+      <div className="w-full px-3 sm:px-5 py-3.5">
+        {/* Top Compact Bar: Brand (left) • Circuits (center) • Explorer Links (right) */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#e2d7cc]">
+          {/* Brand Logo -> Landing Page Top */}
+          <Link to="/" onClick={scrollToTop} className="inline-flex items-center gap-2 group shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-stone-900 text-[#fbf9f6] flex items-center justify-center font-black text-xs tracking-tighter shrink-0 group-hover:bg-sage-900 transition-colors">
+              R
             </div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-base font-black text-stone-900 tracking-tight font-serif group-hover:text-sage-900 transition-colors">
+                ROAM & CO.
+              </span>
+              <span className="text-[10px] font-bold text-sage-800 uppercase tracking-wider hidden sm:inline">
+                Bespoke South India Travel
+              </span>
+            </div>
+          </Link>
+
+          {/* Compact Inline Circuits */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {FEATURED_CIRCUITS.map((circuit) => (
+              <Link
+                key={circuit.label}
+                to={`/?category=${encodeURIComponent(circuit.category)}`}
+                className="bg-white/85 hover:bg-white border border-[#e2d7cc] hover:border-stone-400 text-stone-700 hover:text-stone-900 text-[11px] px-2 py-0.5 rounded-md font-medium transition-colors"
+              >
+                {circuit.label}
+              </Link>
+            ))}
+          </div>
+
+          {/* Inline Quick Links */}
+          <div className="flex flex-wrap items-center gap-4 text-xs shrink-0">
+            <Link to="/" onClick={scrollToTop} className="text-stone-700 hover:text-stone-900 font-medium transition-colors inline-flex items-center gap-0.5 group">
+              <span>Curated Packages</span>
+              <ArrowUpRight className="w-3 h-3 text-stone-400 group-hover:text-stone-800 transition-colors" />
+            </Link>
+            <Link to="/saved" className="text-stone-700 hover:text-stone-900 font-medium transition-colors inline-flex items-center gap-0.5 group">
+              <span>Wishlist</span>
+              <ArrowUpRight className="w-3 h-3 text-stone-400 group-hover:text-stone-800 transition-colors" />
+            </Link>
+            <button
+              onClick={scrollToTop}
+              className="text-stone-500 hover:text-stone-900 font-medium transition-colors cursor-pointer"
+            >
+              Top ↑
+            </button>
           </div>
         </div>
 
-        {/* Bottom Credits & Copyright */}
-        <div className="pt-4 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-2 text-center sm:text-left">
+        {/* Bottom Copyright Row */}
+        <div className="pt-2.5 flex flex-col sm:flex-row items-center justify-between text-[11px] text-stone-500 gap-1 text-center sm:text-left">
           <p>© {new Date().getFullYear()} ROAM & CO. Travel. All rights reserved.</p>
-          <p className="text-[11px] text-stone-500">
-            Handcrafted luxury itineraries across South India
-          </p>
+          <p>Handcrafted itineraries across South India</p>
         </div>
       </div>
     </footer>

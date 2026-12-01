@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Star, MapPin, Clock, CheckCircle2, XCircle, 
@@ -33,12 +34,24 @@ export default function PackageDetail() {
 
   useEffect(() => {
     if (!lightboxOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setLightboxOpen(false);
+      if (e.key === 'Escape') {
+        setLightboxOpen(false);
+      } else if (e.key === 'ArrowLeft' && galleryImages.length > 1) {
+        setSelectedImgIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
+      } else if (e.key === 'ArrowRight' && galleryImages.length > 1) {
+        setSelectedImgIdx((prev) => (prev + 1) % galleryImages.length);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightboxOpen]);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [lightboxOpen, galleryImages.length]);
 
   if (!pkg) {
     return (
@@ -65,7 +78,7 @@ export default function PackageDetail() {
     <div className="min-h-screen bg-[#fafbfc] pb-24">
       {/* Top Breadcrumb Bar */}
       <div className="bg-white border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-2">
           <button
             onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition cursor-pointer"
@@ -137,9 +150,9 @@ export default function PackageDetail() {
                   {pkg.summary}
                 </p>
               </div>
-              <button 
+              <button
                 type="button"
-                className="bg-white/90 backdrop-blur-md text-slate-900 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow"
+                className="ml-auto bg-white/90 backdrop-blur-md text-slate-900 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>Expand Photos ({galleryImages.length})</span>
@@ -318,44 +331,71 @@ export default function PackageDetail() {
         </div>
       </div>
 
-      {/* Lightbox Modal */}
-      {lightboxOpen && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
+      {/* Lightbox Modal (portaled to body so it always renders above sticky navbar) */}
+      {lightboxOpen && createPortal(
+        <div
+          onClick={() => setLightboxOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photo gallery"
+          className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn"
+        >
           <button
-            onClick={() => setLightboxOpen(false)}
-            className="absolute top-4 right-4 z-10 p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setLightboxOpen(false);
+            }}
+            className="fixed top-4 right-4 z-20 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-stone-900 hover:bg-stone-100 text-xs font-bold shadow-lg transition cursor-pointer"
             aria-label="Close gallery"
           >
-            <X className="w-6 h-6" />
+            <X className="w-4 h-4" />
+            <span>Close</span>
           </button>
 
-          <button
-            onClick={() => setSelectedImgIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)}
-            className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-10 p-2.5 sm:p-3 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
-            aria-label="Previous photo"
+          {galleryImages.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedImgIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
+                }}
+                className="fixed left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 p-2.5 sm:p-3 rounded-full bg-white/20 hover:bg-white/35 text-white border border-white/20 transition cursor-pointer"
+                aria-label="Previous photo"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedImgIdx((prev) => (prev + 1) % galleryImages.length);
+                }}
+                className="fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 p-2.5 sm:p-3 rounded-full bg-white/20 hover:bg-white/35 text-white border border-white/20 transition cursor-pointer"
+                aria-label="Next photo"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            </>
+          )}
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-4xl max-h-[85vh] rounded-2xl overflow-hidden"
           >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-
-          <button
-            onClick={() => setSelectedImgIdx((prev) => (prev + 1) % galleryImages.length)}
-            className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-10 p-2.5 sm:p-3 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
-            aria-label="Next photo"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </button>
-
-          <div className="max-w-4xl max-h-[85vh] rounded-2xl overflow-hidden">
             <img
               src={galleryImages[selectedImgIdx]}
               alt={pkg.title}
-              className="max-w-full max-h-[80vh] object-contain mx-auto rounded-xl"
+              className="max-w-full max-h-[78vh] object-contain mx-auto rounded-xl"
             />
-            <div className="text-center text-xs text-white/70 mt-3">
-              Photo {selectedImgIdx + 1} of {galleryImages.length}
+            <div className="text-center text-xs text-white/80 mt-3">
+              Photo {selectedImgIdx + 1} of {galleryImages.length} • Click outside or press Esc to close
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
