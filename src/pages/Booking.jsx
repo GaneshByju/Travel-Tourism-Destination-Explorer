@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Calendar, Users, CheckCircle2, 
-  MapPin, Clock, Receipt, Home as HomeIcon, Printer, AlertCircle, Download
+  MapPin, Clock, Receipt, Home as HomeIcon, Printer, AlertCircle, Download, UserCheck
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import packagesData from '../data/packages.json';
@@ -20,13 +20,40 @@ export default function Booking() {
 
   const pkg = packagesData.find((p) => p.id === id);
 
-  // Form states
-  const [travelers, setTravelers] = useState(2);
-  const [travelDate, setTravelDate] = useState(() => {
+  // Local YYYY-MM-DD formatter (avoids UTC offset shifting dates)
+  const formatLocalDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const getTomorrowDateString = () => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().split('T')[0];
+    return formatLocalDate(tomorrow);
+  };
+
+  const minTravelDate = getTomorrowDateString();
+
+  // Saved traveler profile for optional local autofill
+  const [savedTraveler, setSavedTraveler] = useState(() => {
+    try {
+      const raw = localStorage.getItem('roam_last_traveler');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.leadGuestName && parsed.email && parsed.phone) {
+        return parsed;
+      }
+      return null;
+    } catch {
+      return null;
+    }
   });
+
+  // Form states
+  const [travelers, setTravelers] = useState(1);
+  const [travelDate, setTravelDate] = useState(() => getTomorrowDateString());
   const [leadGuestName, setLeadGuestName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -35,6 +62,7 @@ export default function Booking() {
   // Validation errors state
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
 
   // Confirmation screen state
   const [confirmedBooking, setConfirmedBooking] = useState(null);
@@ -240,26 +268,32 @@ export default function Booking() {
   const validateField = (name, value) => {
     switch (name) {
       case 'leadGuestName': {
-        const trimmed = value.trim();
+        const trimmed = (value || '').trim();
         if (!trimmed) {
-          return 'Please enter the lead traveler full name.';
+          return 'Full name is required.';
         }
-        const nameRegex = /^[A-Za-z\s.'-]{3,50}$/;
-        if (!nameRegex.test(trimmed)) {
-          return 'Name must contain at least 3 letters (alphabetic characters only).';
+        if (trimmed.length > 60) {
+          return 'Name must be 60 characters or fewer.';
         }
-        if (!trimmed.includes(' ') && trimmed.length < 4) {
-          return 'Please provide both first and last name.';
+        if (!/^[A-Za-z\s.'-]+$/.test(trimmed)) {
+          return 'Name must use letters only (no numbers or symbols).';
+        }
+        const letterCount = (trimmed.match(/[A-Za-z]/g) || []).length;
+        if (letterCount < 3) {
+          return 'Name must contain at least 3 letters.';
         }
         return '';
       }
 
       case 'email': {
-        const trimmed = value.trim();
+        const trimmed = (value || '').trim();
         if (!trimmed) {
           return 'Email address is required.';
         }
-        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        if (trimmed.length > 254 || trimmed.includes('..')) {
+          return 'Please enter a valid email address (e.g., name@domain.com).';
+        }
+        const emailRegex = /^[a-zA-Z0-9](?:[a-zA-Z0-9._%+-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
         if (!emailRegex.test(trimmed)) {
           return 'Please enter a valid email address (e.g., name@domain.com).';
         }
@@ -267,24 +301,49 @@ export default function Booking() {
       }
 
       case 'phone': {
-        const cleaned = value.replace(/[\s\-()]/g, '');
+        const cleaned = (value || '').replace(/\D/g, '');
         if (!cleaned) {
-          return 'Phone number is required.';
+          return 'Indian mobile number is required.';
         }
-        const phoneRegex = /^(\+?[1-9]\d{9,13}|\d{10})$/;
-        if (!phoneRegex.test(cleaned)) {
-          return 'Please enter a valid 10-digit mobile number (e.g. 9876543210).';
+        if (/^(\d)\1+$/.test(cleaned)) {
+          return 'Please enter a valid active Indian mobile number.';
+        }
+        if (!/^[6-9]\d{9}$/.test(cleaned)) {
+          return 'Enter a valid 10-digit Indian mobile number starting with 6–9 (e.g., 9876543210).';
         }
         return '';
       }
 
       case 'travelDate': {
-        if (!value) return 'Departure date is required.';
-        const selected = new Date(value);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        if (selected < today) {
-          return 'Departure date must be today or in the future.';
+        if (!value) {
+          return 'Departure date is required.';
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+          return 'Please select a valid departure date.';
+        }
+        const [y, m, d] = value.split('-').map(Number);
+        const parsed = new Date(y, m - 1, d);
+        if (parsed.getFullYear() !== y || parsed.getMonth() !== m - 1 || parsed.getDate() !== d) {
+          return 'Please select a valid calendar date.';
+        }
+        const tomorrowStr = getTomorrowDateString();
+        if (value < tomorrowStr) {
+          return "Can't book for today or past dates. Choose tomorrow or a later date.";
+        }
+        return '';
+      }
+
+      case 'travelers': {
+        const count = Number(value);
+        if (!Number.isInteger(count) || count < 1 || count > 20) {
+          return 'Travelers must be between 1 and 20.';
+        }
+        return '';
+      }
+
+      case 'specialRequests': {
+        if ((value || '').length > 300) {
+          return 'Special requests must be 300 characters or fewer.';
         }
         return '';
       }
@@ -294,44 +353,57 @@ export default function Booking() {
     }
   };
 
+  const getFieldValue = (field) => {
+    switch (field) {
+      case 'leadGuestName':
+        return leadGuestName;
+      case 'email':
+        return email;
+      case 'phone':
+        return phone;
+      case 'travelDate':
+        return travelDate;
+      case 'travelers':
+        return travelers;
+      case 'specialRequests':
+        return specialRequests;
+      default:
+        return '';
+    }
+  };
+
   const handleBlur = (field) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
-    let val = '';
-    if (field === 'leadGuestName') val = leadGuestName;
-    if (field === 'email') val = email;
-    if (field === 'phone') val = phone;
-    if (field === 'travelDate') val = travelDate;
-
-    const errorMsg = validateField(field, val);
+    const errorMsg = validateField(field, getFieldValue(field));
     setErrors((prev) => ({ ...prev, [field]: errorMsg }));
   };
 
   const handleBookingSubmit = (e) => {
     e.preventDefault();
+    setSubmitAttempted(true);
 
     setTouched({
       leadGuestName: true,
       email: true,
       phone: true,
       travelDate: true,
+      travelers: true,
+      specialRequests: true,
     });
 
-    const nameError = validateField('leadGuestName', leadGuestName);
-    const emailError = validateField('email', email);
-    const phoneError = validateField('phone', phone);
-    const dateError = validateField('travelDate', travelDate);
-
     const validationErrors = {
-      leadGuestName: nameError,
-      email: emailError,
-      phone: phoneError,
-      travelDate: dateError,
+      leadGuestName: validateField('leadGuestName', leadGuestName),
+      email: validateField('email', email),
+      phone: validateField('phone', phone),
+      travelDate: validateField('travelDate', travelDate),
+      travelers: validateField('travelers', travelers),
+      specialRequests: validateField('specialRequests', specialRequests),
     };
 
     setErrors(validationErrors);
 
-    if (nameError || emailError || phoneError || dateError) {
-      window.scrollTo({ top: 300, behavior: 'smooth' });
+    if (Object.values(validationErrors).some(Boolean)) {
+      window.scrollTo({ top: 180, behavior: 'smooth' });
       return;
     }
 
@@ -347,7 +419,7 @@ export default function Booking() {
       travelDate,
       leadGuestName: leadGuestName.trim(),
       email: email.trim(),
-      phone: phone.trim(),
+      phone: `+91 ${phone.trim()}`,
       pricePerPerson: pkg.pricePerPerson,
       subtotal: baseCost,
       gst: gstCost,
@@ -361,6 +433,18 @@ export default function Booking() {
       })
     };
 
+    const travelerProfile = {
+      leadGuestName: leadGuestName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+    };
+    try {
+      localStorage.setItem('roam_last_traveler', JSON.stringify(travelerProfile));
+      setSavedTraveler(travelerProfile);
+    } catch {
+      // Ignore storage errors in private browsing
+    }
+
     setConfirmedBooking(bookingData);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -373,7 +457,7 @@ export default function Booking() {
   // If booking is confirmed, render confirmation summary screen
   if (confirmedBooking) {
     return (
-      <div className="min-h-screen bg-[#fbf9f6] py-12 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-[#fbf9f6] py-12 px-4 sm:px-6 lg:px-8 animate-pageEnter">
         <div className="max-w-2xl mx-auto">
           {/* Confirmed Banner with PDF Download Notification (Hidden in print) */}
           <div className="no-print bg-stone-900 rounded-3xl p-7 text-white text-center shadow-lg mb-6">
@@ -409,14 +493,14 @@ export default function Booking() {
               <div className="text-xs text-stone-500 uppercase tracking-widest mt-0.5">Official Trip Reservation Voucher</div>
             </div>
 
-            <div className="p-6 bg-[#faf8f5] border-b border-[#ece5dd] flex items-center justify-between">
-              <div>
+            <div className="p-5 sm:p-6 bg-[#faf8f5] border-b border-[#ece5dd] flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
                 <span className="text-[10px] uppercase font-bold text-stone-500 block tracking-wider">Booking ID</span>
-                <span className="text-xl font-mono font-bold tracking-wider text-stone-900">
+                <span className="text-lg sm:text-xl font-mono font-bold tracking-wider text-stone-900 break-all">
                   {confirmedBooking.referenceId}
                 </span>
               </div>
-              <div className="text-right">
+              <div className="sm:text-right">
                 <span className="text-[10px] text-stone-500 block tracking-wider uppercase font-bold">Booking Date</span>
                 <span className="text-xs font-semibold text-stone-700">{confirmedBooking.bookingTime}</span>
               </div>
@@ -443,7 +527,7 @@ export default function Booking() {
                     </span>
                     <span className="flex items-center gap-1">
                       <Users className="w-3.5 h-3.5 text-sage-600" />
-                      Party: <strong>{confirmedBooking.travelers} Guests</strong>
+                      Party: <strong>{confirmedBooking.travelers} {confirmedBooking.travelers === 1 ? 'Guest' : 'Guests'}</strong>
                     </span>
                   </div>
                 </div>
@@ -565,14 +649,27 @@ export default function Booking() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Booking Inputs Form (7 cols) */}
           <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-7 border border-[#e8ded4] shadow-sm">
-            <form onSubmit={handleBookingSubmit} noValidate className="space-y-6">
+            <form onSubmit={handleBookingSubmit} noValidate autoComplete="on" className="space-y-6">
+              {submitAttempted && Object.values(errors).some(Boolean) && (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2.5 animate-fadeIn"
+                >
+                  <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="font-bold block">Please fix the highlighted fields before continuing.</strong>
+                    <span>All required traveler details and a valid departure date (from tomorrow onward) must be provided.</span>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <h2 className="text-sm font-bold text-stone-900 mb-1">1. Schedule & Traveler Count</h2>
-                <p className="text-xs text-stone-400 mb-4">Select departure date and party size.</p>
+                <p className="text-xs text-stone-400 mb-4">Bookings open from tomorrow onward. Select departure date and party size.</p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Travel Date Selector */}
-                  <div>
+                  <div className="min-w-0">
                     <label htmlFor="travel-date" className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1.5">
                       Departure Date *
                     </label>
@@ -582,13 +679,12 @@ export default function Booking() {
                         id="travel-date"
                         type="date"
                         value={travelDate}
-                        min={new Date().toISOString().split('T')[0]}
+                        min={minTravelDate}
                         onBlur={() => handleBlur('travelDate')}
                         onChange={(e) => {
                           setTravelDate(e.target.value);
-                          if (touched.travelDate) {
-                            setErrors((prev) => ({ ...prev, travelDate: validateField('travelDate', e.target.value) }));
-                          }
+                          setTouched((prev) => ({ ...prev, travelDate: true }));
+                          setErrors((prev) => ({ ...prev, travelDate: validateField('travelDate', e.target.value) }));
                         }}
                         className={`w-full pl-10 pr-3 py-2.5 bg-stone-50/60 border rounded-xl text-xs font-medium text-stone-800 focus:outline-none focus:bg-white transition ${
                           touched.travelDate && errors.travelDate
@@ -597,10 +693,14 @@ export default function Booking() {
                         }`}
                       />
                     </div>
-                    {touched.travelDate && errors.travelDate && (
+                    {touched.travelDate && errors.travelDate ? (
                       <p className="mt-1 text-[11px] text-rose-500 flex items-center gap-1 font-medium">
                         <AlertCircle className="w-3 h-3 shrink-0" />
                         <span>{errors.travelDate}</span>
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-[11px] text-stone-500 font-medium">
+                        Can&apos;t book for today — bookings start from tomorrow onward.
                       </p>
                     )}
                   </div>
@@ -615,18 +715,18 @@ export default function Booking() {
                         type="button"
                         onClick={() => setTravelers((prev) => Math.max(1, prev - 1))}
                         disabled={travelers <= 1}
-                        className="w-10 h-9 flex items-center justify-center font-bold text-stone-600 hover:bg-stone-200 disabled:opacity-30 disabled:hover:bg-transparent transition text-base cursor-pointer"
+                        className="w-10 h-9 flex items-center justify-center font-bold text-stone-600 hover:bg-stone-200 active:scale-95 disabled:opacity-30 disabled:hover:bg-transparent transition-all duration-150 text-base cursor-pointer"
                       >
                         -
                       </button>
-                      <div className="flex-1 text-center font-bold text-stone-900 text-xs">
+                      <div key={travelers} className="flex-1 text-center font-bold text-stone-900 text-xs animate-fadeIn">
                         {travelers} {travelers === 1 ? 'Traveler' : 'Travelers'}
                       </div>
                       <button
                         type="button"
                         onClick={() => setTravelers((prev) => Math.min(20, prev + 1))}
                         disabled={travelers >= 20}
-                        className="w-10 h-9 flex items-center justify-center font-bold text-stone-600 hover:bg-stone-200 disabled:opacity-30 disabled:hover:bg-transparent transition text-base cursor-pointer"
+                        className="w-10 h-9 flex items-center justify-center font-bold text-stone-600 hover:bg-stone-200 active:scale-95 disabled:opacity-30 disabled:hover:bg-transparent transition-all duration-150 text-base cursor-pointer"
                       >
                         +
                       </button>
@@ -637,17 +737,53 @@ export default function Booking() {
 
               {/* Guest Details */}
               <div className="pt-5 border-t border-stone-100">
-                <h2 className="text-sm font-bold text-stone-900 mb-1">2. Primary Traveler Details</h2>
-                <p className="text-xs text-stone-400 mb-4">Required to print on your automated reservation voucher.</p>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h2 className="text-sm font-bold text-stone-900 mb-0.5">2. Primary Traveler Details</h2>
+                    <p className="text-xs text-stone-400">Supports browser autofill and remembers your last local details.</p>
+                  </div>
+                  {savedTraveler && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextName = savedTraveler.leadGuestName || '';
+                        const nextEmail = savedTraveler.email || '';
+                        const nextPhone = (savedTraveler.phone || '').replace(/\D/g, '').slice(-10);
+                        setLeadGuestName(nextName);
+                        setEmail(nextEmail);
+                        setPhone(nextPhone);
+                        setTouched((prev) => ({
+                          ...prev,
+                          leadGuestName: true,
+                          email: true,
+                          phone: true,
+                        }));
+                        setErrors((prev) => ({
+                          ...prev,
+                          leadGuestName: validateField('leadGuestName', nextName),
+                          email: validateField('email', nextEmail),
+                          phone: validateField('phone', nextPhone),
+                        }));
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sage-50 hover:bg-sage-100 border border-sage-200 text-sage-800 text-[11px] font-semibold transition cursor-pointer"
+                    >
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>Autofill Saved Details</span>
+                    </button>
+                  )}
+                </div>
 
                 <div className="space-y-4">
                   {/* Lead Traveler Name */}
                   <div>
-                    <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">
+                    <label htmlFor="lead-guest-name" className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">
                       Full Name *
                     </label>
                     <input
+                      id="lead-guest-name"
+                      name="name"
                       type="text"
+                      autoComplete="name"
                       placeholder="e.g. Anand Varma"
                       value={leadGuestName}
                       onBlur={() => handleBlur('leadGuestName')}
@@ -674,11 +810,14 @@ export default function Booking() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Email */}
                     <div>
-                      <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">
+                      <label htmlFor="guest-email" className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">
                         Email Address *
                       </label>
                       <input
+                        id="guest-email"
+                        name="email"
                         type="email"
+                        autoComplete="email"
                         placeholder="e.g. anand.varma@example.com"
                         value={email}
                         onBlur={() => handleBlur('email')}
@@ -702,28 +841,46 @@ export default function Booking() {
                       )}
                     </div>
 
-                    {/* Phone Number */}
+                    {/* Phone Number (Indian Mobile Only) */}
                     <div>
-                      <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">
-                        Phone Number *
+                      <label htmlFor="guest-phone" className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">
+                        Indian Mobile Number *
                       </label>
-                      <input
-                        type="tel"
-                        placeholder="e.g. 9876543210"
-                        value={phone}
-                        onBlur={() => handleBlur('phone')}
-                        onChange={(e) => {
-                          setPhone(e.target.value);
-                          if (touched.phone) {
-                            setErrors((prev) => ({ ...prev, phone: validateField('phone', e.target.value) }));
-                          }
-                        }}
-                        className={`w-full px-3.5 py-2.5 bg-stone-50/60 border rounded-xl text-xs text-stone-800 focus:outline-none focus:bg-white transition ${
+                      <div
+                        className={`flex items-center bg-stone-50/60 border rounded-xl overflow-hidden transition ${
                           touched.phone && errors.phone
                             ? 'border-rose-400 ring-2 ring-rose-100'
-                            : 'border-stone-200 focus:border-stone-900'
+                            : 'border-stone-200 focus-within:border-stone-900 focus-within:bg-white'
                         }`}
-                      />
+                      >
+                        <span className="px-3 py-2.5 text-xs font-bold text-stone-700 bg-stone-100/90 border-r border-stone-200 select-none shrink-0">
+                          +91
+                        </span>
+                        <input
+                          id="guest-phone"
+                          name="tel"
+                          type="tel"
+                          inputMode="numeric"
+                          autoComplete="tel-national"
+                          placeholder="9876543210"
+                          value={phone}
+                          onBlur={() => handleBlur('phone')}
+                          onChange={(e) => {
+                            let digits = e.target.value.replace(/\D/g, '');
+                            if (digits.length === 12 && digits.startsWith('91')) {
+                              digits = digits.slice(2);
+                            } else if (digits.length === 11 && digits.startsWith('0')) {
+                              digits = digits.slice(1);
+                            }
+                            digits = digits.slice(0, 10);
+                            setPhone(digits);
+                            if (touched.phone) {
+                              setErrors((prev) => ({ ...prev, phone: validateField('phone', digits) }));
+                            }
+                          }}
+                          className="w-full px-3 py-2.5 bg-transparent text-xs text-stone-800 focus:outline-none"
+                        />
+                      </div>
                       {touched.phone && errors.phone && (
                         <p className="mt-1 text-[11px] text-rose-500 flex items-center gap-1 font-medium">
                           <AlertCircle className="w-3 h-3 shrink-0" />
@@ -734,16 +891,38 @@ export default function Booking() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">
-                      Special Requests (Optional)
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider">
+                        Special Requests (Optional)
+                      </label>
+                      <span className={`text-[10px] ${specialRequests.length > 300 ? 'text-rose-500 font-semibold' : 'text-stone-400'}`}>
+                        {specialRequests.length}/300
+                      </span>
+                    </div>
                     <textarea
                       rows={2}
                       placeholder="Meal preferences, accessibility needs, pickup landmarks..."
                       value={specialRequests}
-                      onChange={(e) => setSpecialRequests(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-stone-50/60 border border-stone-200 rounded-xl text-xs text-stone-800 focus:outline-none focus:border-stone-900 focus:bg-white transition"
+                      onBlur={() => handleBlur('specialRequests')}
+                      onChange={(e) => {
+                        setSpecialRequests(e.target.value);
+                        if (touched.specialRequests || e.target.value.length > 300) {
+                          setTouched((prev) => ({ ...prev, specialRequests: true }));
+                          setErrors((prev) => ({ ...prev, specialRequests: validateField('specialRequests', e.target.value) }));
+                        }
+                      }}
+                      className={`w-full px-3.5 py-2.5 bg-stone-50/60 border rounded-xl text-xs text-stone-800 focus:outline-none focus:bg-white transition ${
+                        touched.specialRequests && errors.specialRequests
+                          ? 'border-rose-400 ring-2 ring-rose-100'
+                          : 'border-stone-200 focus:border-stone-900'
+                      }`}
                     />
+                    {touched.specialRequests && errors.specialRequests && (
+                      <p className="mt-1 text-[11px] text-rose-500 flex items-center gap-1 font-medium">
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                        <span>{errors.specialRequests}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
